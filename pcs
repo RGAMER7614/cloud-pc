@@ -1,0 +1,23 @@
+FROM ubuntu:22.04
+
+# প্রয়োজনীয় প্যাকেজ ও ডেস্কটপ এনভায়রনমেন্ট ইন্সটল
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y \
+    xfce4 xfce4-goodies tightvncserver novnc python3-websockify \
+    curl wget sudo git chromium-browser \
+    && curl -fsSL https://code-server.dev/install.sh | sh
+
+# ইউজার সেটআপ
+RUN useradd -m -s /bin/bash coder && \
+    echo "coder ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+USER coder
+WORKDIR /home/coder
+
+# পোর্ট এক্সপোজ (৮০৮০ কোড-সার্ভারের জন্য)
+EXPOSE 8080
+
+# কোড-সার্ভার এবং VNC একযোগে চালানোর স্ক্রিপ্ট
+CMD code-server --bind-addr 0.0.0.0:8080 --auth none . & \
+    vncserver :1 -geometry 1280x720 -depth 16 && \
+    websockify --web /usr/share/novnc/ 6080 localhost:5901 & \
+    tail -f /dev/null
